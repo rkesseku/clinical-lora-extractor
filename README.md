@@ -26,26 +26,40 @@ proper uncertainty quantification instead of a single point estimate.
 ## Architecture
 
 ```
-            Hugging Face datasets (BC5CDR)
-                       |
-                 data.py  (spans/BIO -> {"chemicals","diseases"} JSON)
-                       |
-      +----------------+-----------------+
-      |                                  |
- prompts.py                          train.py
- (system + k-shot chat)         (PEFT LoRA, answer-only loss,
-      |                          HF Trainer, fp16 / optional 4-bit)
-      |                                  |
-      +--------> inference.py <----------+      api_baseline.py (optional hosted model)
-                 (batched generation,                    |
-                  latency/token accounting)              |
-                       |                                 |
-                 parsing.py  (extract -> strict parse -> repair -> pydantic schema)
-                       |
-        metrics.py + evaluate.py  -->  results/metrics.json, report.md, plots
-                       |
-                  serve.py  (FastAPI /extract: parse -> retry -> repair)
+               Hugging Face datasets (BC5CDR)
+                             |
+                             v
+     data.py  (spans/BIO -> {"chemicals","diseases"} JSON)
+                             |
+          +------------------+------------------+
+          |                                     |
+          v                                     v
+      prompts.py  ----------------------->  train.py
+ (system + k-shot chat)               (PEFT LoRA r=16, answer-only loss,
+          |                            HF Trainer, fp16 / optional 4-bit)
+          |                                     |
+          |                                LoRA adapter
+          |                                     |
+          +-----------> inference.py <----------+
+                   (batched generation,
+                    latency/token accounting)
+                             |
+                             v
+     parsing.py  (extract -> strict parse -> repair -> pydantic schema)
+                             |
+                             |                api_baseline.py
+                             |                (optional hosted model,
+                             |                 same prompt and parser)
+                             v                         |
+             metrics.py + evaluate.py  <---------------+
+                             |
+                             v
+              results/metrics.json, report.md, plots
 ```
+
+The service does not use the scorer. `serve.py` (FastAPI `/extract`) loads the base model with the
+LoRA adapter, builds the same `prompts.py` prompt, generates with `inference.py` and parses with
+`parsing.py`, retrying and then falling back to a repaired answer.
 
 | Module | Role |
 |---|---|
@@ -58,6 +72,11 @@ proper uncertainty quantification instead of a single point estimate.
 | `evaluate.py` | Runs all systems through the same scorer; writes JSON, Markdown, plots |
 | `api_baseline.py` | Optional hosted-model baseline over plain HTTPS (`ANTHROPIC_API_KEY`) |
 | `serve.py` | FastAPI service with pydantic-validated responses and retry/repair |
+| `schema.py` | Pydantic output schema shared by training targets, parsing, evaluation and serving |
+| `pipeline.py` | End-to-end experiment: few-shot baseline, LoRA fine-tune, optional API baseline, report |
+| `ablation.py` | Training-budget ablation (epochs by training-set size), chosen on the validation split |
+| `cli.py` | `clinical-lora run`, `ablate` and `serve` |
+| `testing.py` | Download-free tiny model and tokenizer for CPU smoke tests |
 | `testing.py` | Tiny random model + in-code tokenizer for download-free CPU tests |
 
 ## Method
