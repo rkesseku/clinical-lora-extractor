@@ -11,16 +11,17 @@ M = json.load(open(HERE.parent / "results" / "metrics.json"))
 OUT = HERE / "figures"
 OUT.mkdir(exist_ok=True)
 ACC, GREY, ORG = "#1f4e9e", "#8a8f98", "#d9822b"
-plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
-                     "font.family": "DejaVu Sans"})
+plt.rcParams.update({"font.size": 11, "axes.titlesize": 11.5, "axes.labelsize": 11,
+                     "xtick.labelsize": 10, "ytick.labelsize": 10, "legend.fontsize": 9.5, "axes.spines.top": False, "axes.spines.right": False,
+                     "font.family": "serif", "font.serif": ["STIXGeneral", "DejaVu Serif"], "mathtext.fontset": "stix"})
 S = M["systems"]
 BASE, LORA = "base few-shot (k=3)", "LoRA fine-tuned (0-shot)"
 v = lambda sys, mode, t, m: S[sys]["entity"][mode][t][m]["value"]
 
-def box(ax, x, y, w, h, text, fc="#eef3fb", ec=ACC, fs=8.5, bold=False):
+def box(ax, x, y, w, h, text, fc="#eef3fb", ec=ACC, fs=9.5, bold=False):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.08",
                                 fc=fc, ec=ec, lw=1.3))
-    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs,
+    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs, linespacing=1.1,
             fontweight="bold" if bold else "normal", color="#1b1b1b")
 
 def arrow(ax, x1, y1, x2, y2):
@@ -52,13 +53,13 @@ arrow(ax, 11.4, 2.7, 11.4, 1.9)  # the adapter is what the service loads
 # the service reuses the same parser
 ax.plot([4.4, 4.4, 10.6], [0.9, 0.55, 0.55], color="#444", lw=1.3)
 arrow(ax, 10.6, 0.55, 10.6, 0.9)
-ax.text(0.2, 5.95, "Data and training", fontsize=8, color=ACC, fontweight="bold", va="center")
-ax.text(0.2, 3.2, "Two systems,\none generator", fontsize=8, color=ACC, fontweight="bold", va="center")
-ax.text(0.2, 1.4, "Shared parsing,\nscoring and\nserving", fontsize=8, color=ACC, fontweight="bold", va="center")
-fig.savefig(OUT / "architecture.png", dpi=200, bbox_inches="tight"); plt.close(fig)
+ax.text(0.2, 5.95, "Data and training", fontsize=9.5, color="#1b1b1b", fontweight="bold", va="center", linespacing=1.1)
+ax.text(0.2, 3.2, "Two systems,\none generator", fontsize=9.5, color="#1b1b1b", fontweight="bold", va="center", linespacing=1.1)
+ax.text(0.2, 1.4, "Shared parsing,\nscoring and\nserving", fontsize=9.5, color="#1b1b1b", fontweight="bold", va="center", linespacing=1.1)
+fig.savefig(OUT / "architecture.png", dpi=300, bbox_inches="tight"); plt.close(fig)
 
 # 2. precision vs recall
-fig, axs = plt.subplots(1, 2, figsize=(8, 3.5), sharey=True, sharex=True)
+fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.4), sharey=True, sharex=True)
 for ax, mode in zip(axs, ["strict", "relaxed"]):
     for sysn, c, mk in [(BASE, GREY, "o"), (LORA, ACC, "s")]:
         for t, fill in [("chemicals", True), ("diseases", False), ("overall", True)]:
@@ -75,11 +76,11 @@ axs[1].legend(handles=[Line2D([], [], marker="o", ls="", color=GREY, label="Base
                        Line2D([], [], marker="o", ls="", color="#555", ms=11, label="large = overall"),
                        Line2D([], [], marker="o", ls="", color="#555", ms=6, label="small filled = chemicals"),
                        Line2D([], [], marker="o", ls="", color="#555", mfc="white", ms=6, label="small hollow = diseases")],
-              loc="lower right", frameon=False, fontsize=7.5)
-fig.tight_layout(); fig.savefig(OUT / "precision_recall.png", dpi=200); plt.close(fig)
+              loc="lower right", frameon=True, framealpha=0.9, edgecolor="none", fontsize=8.5)
+fig.tight_layout(); fig.savefig(OUT / "precision_recall.png", dpi=300); plt.close(fig)
 
 # 3. F1 by type with CIs
-fig, axs = plt.subplots(1, 2, figsize=(8, 3.3), sharey=True)
+fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.2), sharey=True)
 types = ["chemicals", "diseases", "overall"]
 for ax, mode in zip(axs, ["strict", "relaxed"]):
     for i, (sysn, c, lab) in enumerate([(BASE, GREY, "Base, few-shot"), (LORA, ACC, "LoRA")]):
@@ -88,20 +89,22 @@ for ax, mode in zip(axs, ["strict", "relaxed"]):
         hi = [S[sysn]["entity"][mode][t]["f1"]["hi"] - vals[j] for j, t in enumerate(types)]
         xs = [j + (i - 0.5) * 0.36 for j in range(3)]
         ax.bar(xs, vals, 0.34, color=c, label=lab, yerr=[lo, hi], capsize=3, ecolor="#333")
-        for x, y in zip(xs, vals): ax.text(x, 0.03, f"{y:.2f}", ha="center", color="white", fontsize=8, fontweight="bold")
-    ax.set_xticks(range(3)); ax.set_xticklabels(types); ax.set_ylim(0, 1); ax.set_title(f"{mode.capitalize()} F1 (95% bootstrap CI)")
-axs[0].set_ylabel("F1"); axs[0].legend(frameon=False, loc="upper left", fontsize=8)
-fig.tight_layout(); fig.savefig(OUT / "f1_by_type.png", dpi=200); plt.close(fig)
+        for x, y in zip(xs, vals): ax.text(x, 0.03, f"{y:.2f}", ha="center", color="white", fontsize=8.5, fontweight="bold")
+    ax.set_xticks(range(3)); ax.set_xticklabels(types); ax.set_ylim(0, 1); ax.set_title(f"{mode.capitalize()} match")
+axs[0].set_ylabel("F1 (95% bootstrap CI)")
+fig.legend(*axs[0].get_legend_handles_labels(), loc="upper center", ncol=2, frameon=False,
+           bbox_to_anchor=(0.5, 1.02))
+fig.tight_layout(rect=(0, 0, 1, 0.93)); fig.savefig(OUT / "f1_by_type.png", dpi=300); plt.close(fig)
 
 # 4. cost profile: prompt tokens, latency
-fig, axs = plt.subplots(1, 2, figsize=(8, 2.7))
+fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.6))
 names = ["Base,\nfew-shot", "LoRA"]
 cols = [GREY, ACC]
 for ax, vals, title, fmt in [
     (axs[0], [S[BASE]["tokens"]["prompt_mean"], S[LORA]["tokens"]["prompt_mean"]], "Prompt tokens per example", "{:.0f}"),
     (axs[1], [S[BASE]["latency_s"]["mean"], S[LORA]["latency_s"]["mean"]], "Mean latency per example (s)", "{:.3f}")]:
     ax.bar(names, vals, color=cols, width=0.55)
-    for x, y in enumerate(vals): ax.text(x, y, fmt.format(y), ha="center", va="bottom", fontsize=9)
-    ax.set_title(title, fontsize=10); ax.set_ylim(0, max(vals) * 1.2)
-fig.tight_layout(); fig.savefig(OUT / "cost_profile.png", dpi=200); plt.close(fig)
+    for x, y in enumerate(vals): ax.text(x, y, fmt.format(y), ha="center", va="bottom", fontsize=10)
+    ax.set_title(title); ax.set_ylim(0, max(vals) * 1.2)
+fig.tight_layout(); fig.savefig(OUT / "cost_profile.png", dpi=300); plt.close(fig)
 print("ok")

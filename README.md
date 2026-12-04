@@ -213,7 +213,7 @@ The few-shot baseline is precise but misses most entities (strict precision 0.66
 lifts recall to 0.790 while also raising precision to 0.859.
 
 **Paired bootstrap, LoRA minus few-shot (overall F1):** strict **+0.362** [+0.308, +0.423], relaxed
-**+0.307** [+0.256, +0.359]. In both cases the two-sided bootstrap p < 0.001, and no resample favoured the few-shot system.
+**+0.307** [+0.256, +0.359]. In both cases none of the 1,000 bootstrap resamples favoured the few-shot system (two-sided p below 0.002, the finest resolution 1,000 resamples allow).
 
 Latency is wall-clock generation time divided by batch size, measured for both systems on the same T4
 with the same batch size. The LoRA
