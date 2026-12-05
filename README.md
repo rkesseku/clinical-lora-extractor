@@ -3,6 +3,18 @@
 [![CI](https://github.com/rkesseku/clinical-lora-extractor/actions/workflows/ci.yml/badge.svg)](https://github.com/rkesseku/clinical-lora-extractor/actions/workflows/ci.yml)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/rkesseku/clinical-lora-extractor/blob/main/notebooks/train_and_eval_colab.ipynb)
 
+**The problem.** Teams that pull structured facts out of text (drugs, conditions, adverse events) often use a large hosted model and a prompt. That costs money per document, sends text to a third party, and sometimes returns output that breaks the downstream schema. Can a small open model, fine-tuned cheaply, do a narrow extraction job reliably on hardware a team already has?
+
+**Headline.** Out of every 100 chemical and disease mentions in held-out BC5CDR sentences, a LoRA-fine-tuned 1.5B model found **79, against 35 for few-shot prompting of the same model**, returned **valid JSON for every sentence**, and ran in about 0.4 seconds per sentence on a free T4 GPU after under 5 minutes of training. Strict F1 rose from 0.460 to 0.823, and to **0.895** with the full training split and 3 epochs chosen on validation data.
+
+**Known bar.** PubMedBERT reports entity-level F1 of 93.3 for chemicals and 85.6 for diseases on BC5CDR (Gu et al., 2021, arXiv:2007.15779). The best configuration here scores 0.924 and 0.861, but on a more lenient string-level match over 200 test sentences rather than character offsets over the full test set. The numbers put the small generative model in the same range as a purpose-built tagger. They do not show that it matches one.
+
+**Read more.** A two-page summary is in [`docs/brief/brief.pdf`](docs/brief/brief.pdf). Methods, all tables and the training-budget ablation are in the [technical report](docs/brief/technical_report.pdf).
+
+## Technical details
+
+### Overview
+
 **LoRA fine-tuning vs. few-shot prompting for structured biomedical entity extraction.**
 A small open instruction model is fine-tuned with LoRA to turn a biomedical abstract into JSON
 (`{"chemicals": [...], "diseases": [...]}`), then compared, on one shared held-out test set, against
@@ -10,7 +22,7 @@ few-shot prompting of the *same* base model and (optionally) a hosted large mode
 rigorous evaluation harness (strict/relaxed entity F1, bootstrap CIs, paired significance, JSON
 validity, latency, cost) and a FastAPI service that returns schema-validated JSON.
 
-## Motivation
+### Motivation
 
 Production extraction systems rarely need the largest model. What they need is *valid, predictable*
 output from a model that is *cheap* to run. The practical question is whether a 1.5B-parameter model with a few
@@ -23,7 +35,7 @@ proper uncertainty quantification instead of a single point estimate.
 > is not clinical-note data. Results should not be assumed to transfer to real EHR notes without
 > re-validation.
 
-## Architecture
+### Architecture
 
 ```
                Hugging Face datasets (BC5CDR)
@@ -79,7 +91,7 @@ LoRA adapter, builds the same `prompts.py` prompt, generates with `inference.py`
 | `testing.py` | Download-free tiny model and tokenizer for CPU smoke tests |
 | `testing.py` | Tiny random model + in-code tokenizer for download-free CPU tests |
 
-## Method
+### Method
 
 * **Task format.** Input: abstract text. Output: `{"chemicals": [...], "diseases": [...]}` with
   deduplicated mention strings in order of first appearance.
@@ -107,7 +119,7 @@ LoRA adapter, builds the same `prompts.py` prompt, generates with `inference.py`
   evaluation, which is more lenient than offset-based BC5CDR benchmarks and not comparable to published
   NER numbers.
 
-## Run on Colab (free T4)
+### Run on Colab (free T4)
 
 1. Publish this repo to `github.com/rkesseku/clinical-lora-extractor`, then click the **Open in Colab**
    badge above (or open `notebooks/train_and_eval_colab.ipynb`).
@@ -121,7 +133,7 @@ LoRA adapter, builds the same `prompts.py` prompt, generates with `inference.py`
 
 Command-line equivalent (needs a GPU): `clinical-lora run --n-train 2000 --n-test 200`.
 
-### Is one epoch enough? Training-budget ablation
+#### Is one epoch enough? Training-budget ablation
 
 The reported run used one epoch on 2,000 sentences, a budget that was never tested. The
 `notebooks/ablation_colab.ipynb` notebook (or `clinical-lora ablate`) trains a grid of
@@ -162,7 +174,7 @@ On Colab, `USE_DRIVE = True` keeps these on Google Drive between sessions. The
 `notebooks/ablation_kaggle.ipynb` version runs on a free Kaggle T4 for up to 12 hours as a background
 commit and resumes from the output of an earlier version attached as input.
 
-## Local development (CPU, no downloads)
+### Local development (CPU, no downloads)
 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cpu
@@ -176,7 +188,7 @@ runs real LoRA training steps, generation, parsing/repair, and the full evaluati
 synthetic documents, and tests the FastAPI endpoint and API client with stubs. It downloads no model
 weights or datasets.
 
-## Serving
+### Serving
 
 ```bash
 pip install -e ".[serve]"
@@ -194,7 +206,7 @@ with sampling and finally falls back to the repair heuristics. It returns `502` 
 parseable was produced. The `valid_json`, `repaired` and `attempts` fields show how the answer
 was obtained. `GET /health` reports the loaded model.
 
-## Results
+### Results
 
 These results come from one run on a free Colab **Tesla T4** (fp16 LoRA, no 4-bit), base model `Qwen/Qwen2.5-1.5B-Instruct`,
 LoRA r=16 / alpha=32, 1 epoch on **2,000** training examples (training took **4.8 min**, final train
@@ -224,7 +236,7 @@ optional hosted-API baseline was not run, so no API cost is reported.
 ![F1 by entity type](docs/results/f1_by_type.png)
 ![Validity and latency](docs/results/latency_validity.png)
 
-## Limitations
+### Limitations
 
 * The data is literature rather than clinical notes, and no PHI is involved or implied. Validate on in-domain data before any
   clinical use. This is a research/portfolio project, not a medical device.

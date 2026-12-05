@@ -1,0 +1,237 @@
+---
+bibliography: references.bib
+csl: apa.csl
+citeproc: true
+link-citations: true
+link-bibliography: true
+linkcolor: "#1f4e9e"
+format:
+  typst:
+    papersize: us-letter
+    margin: {x: 1in, top: 1in, bottom: 0.95in}
+    fontsize: 10.5pt
+    mainfont: "Libertinus Serif"
+    section-numbering: "1.1"
+    toc: false
+---
+
+```{=typst}
+#set text(font: "Libertinus Serif", size: 10.5pt, hyphenate: true, lang: "en")
+#set par(justify: true, leading: 0.6em, spacing: 0.95em, first-line-indent: (amount: 1.2em, all: false))
+#show raw: set text(font: "DejaVu Sans Mono", size: 8.6pt)
+#show link: set text(fill: rgb("#1a3d7c"))
+#show cite: set text(fill: rgb("#1a3d7c"))
+#show <refs>: set par(hanging-indent: 0.5in, first-line-indent: 0pt, justify: false)
+#set bibliography(title: "References")
+#show bibliography: set text(size: 9.5pt)
+#show bibliography: set par(justify: false)
+// Headings: black, numbered, compact
+#show heading: set text(fill: black)
+#show heading.where(level: 1): it => block(above: 1.35em, below: 0.7em)[#set text(size: 12pt, weight: "bold"); #it]
+#show heading.where(level: 2): it => block(above: 1.1em, below: 0.55em)[#set text(size: 10.5pt, weight: "bold", style: "italic"); #it]
+#show heading.where(level: 3): it => block(above: 0.9em, below: 0.4em)[#set text(size: 10.5pt, weight: "regular", style: "italic"); #it]
+// Booktabs tables, captions above tables and below figures, 9.5pt captions with bold labels
+#set table.hline(stroke: 0.5pt)
+#show table: it => box(stroke: (top: 0.9pt, bottom: 0.9pt), it)
+#show table: set text(size: 9.3pt)
+#show table: set par(justify: false)
+#show figure.where(kind: table): set figure.caption(position: top)
+#show figure.caption: set text(size: 9.3pt)
+#show figure.caption: set par(justify: true, first-line-indent: 0pt)
+#show figure.caption: it => context [#strong[#it.supplement~#it.counter.display(it.numbering).] #it.body]
+#set figure(gap: 0.8em)
+#show figure: set block(above: 1.3em, below: 1.3em)
+#set list(indent: 0.9em, body-indent: 0.5em)
+#set enum(indent: 0.9em, body-indent: 0.5em)
+// Running head from page 2, centered page number
+#set page(
+  header: context { if counter(page).get().first() > 1 [
+    #set text(size: 8.5pt, fill: rgb("#555555"))
+    #smallcaps[R. Kesseku] #h(1fr) #emph[LoRA vs. Prompting]
+    #v(-0.55em) #line(length: 100%, stroke: 0.4pt + rgb("#999999"))
+  ] },
+  numbering: "1",
+  footer: context {
+    set text(size: 8.5pt)
+    if counter(page).get().first() == 1 {
+      line(length: 28%, stroke: 0.4pt + rgb("#999999"))
+      v(-0.4em)
+      text(fill: rgb("#444444"))[Code, data and reproduction steps: #link("https://github.com/rkesseku/clinical-lora-extractor")[github.com/rkesseku/clinical-lora-extractor]]
+      v(-0.1em)
+    }
+    align(center, counter(page).display("1"))
+  },
+)
+#let keyresults(body) = block(width: 100%, inset: (x: 10pt, y: 8pt), stroke: (top: 0.6pt, bottom: 0.6pt), above: 1em, below: 1.2em)[
+  #set text(size: 9.6pt)
+  #set par(first-line-indent: 0pt, justify: false)
+  #text(weight: "bold", size: 9.6pt)[Key results] \
+  #body
+]
+// Title block
+#align(center)[
+  #set par(justify: false, first-line-indent: 0pt)
+  #v(0.2em)
+  #text(size: 16.5pt, weight: "bold")[Biomedical Entity Extraction with LoRA: Fine-Tuning versus Prompting]
+  #v(0.35em)
+  #text(size: 11.5pt, style: "italic")[Fine-tuning a small open model to return validated JSON, measured against few-shot prompting]
+  #v(0.9em)
+  #text(size: 11pt)[Reagan Kesseku, Ph.D.]
+  #v(0.15em)
+  #text(size: 9.5pt, style: "italic")[Technical report. The two-page summary is brief.pdf in the same folder.]
+  #v(0.2em)
+]
+#v(0.6em)
+#pad(x: 0.45in)[
+  #set text(size: 9.6pt)
+  #set par(first-line-indent: 0pt, justify: true)
+  #align(center)[#text(weight: "bold", size: 9.6pt)[Abstract]]
+  #v(-0.2em)
+  Software that reads biomedical text needs drug and disease mentions as clean, machine-readable data, and a small open model is cheaper and easier to host privately than a large hosted one if it is accurate enough. I fine-tuned Qwen2.5-1.5B-Instruct with LoRA to return a fixed JSON schema and compared it with three-shot prompting of the same base model on one shared BC5CDR test set. Both systems went through the same parser and were scored with strict and relaxed entity-level F1 and a paired bootstrap over test sentences. On 200 held-out sentences, strict F1 rose from 0.460 to 0.823 (paired difference +0.362, 95% CI [0.308, 0.423]) after 4.8 minutes of training on a free Colab T4, and every output from both systems parsed as valid JSON. Most of the gain came from recall. A larger training budget chosen on validation data reached 0.895 [0.861, 0.926] on the same test set. These are single-seed results on a literature corpus, so they show what a cheap adapter can do on this task, not how it would perform on clinical notes.
+  #v(0.3em)
+  #emph[Keywords:] LoRA, parameter-efficient fine-tuning, biomedical named-entity recognition, structured output, LLM evaluation
+]
+```
+
+```{=typst}
+#keyresults[
+- Strict entity F1 0.460 with three-shot prompting, 0.823 with LoRA. Paired difference +0.362, 95% CI [0.308, 0.423].
+- Strict recall 0.352 to 0.790 and precision 0.665 to 0.859. Valid JSON on all 200 test sentences for both systems.
+- Validation-selected budget (5,228 sentences, 3 epochs, 32 minutes on a free T4): strict F1 0.895 [0.861, 0.926].
+- Stack: Python, PyTorch, Hugging Face Transformers + PEFT, pydantic, FastAPI, pytest, GitHub Actions.
+]
+```
+
+# The problem
+
+Most clinically relevant information is written as prose. To search it, link it to a database or pass it to another program, a system first has to pull out the entities that matter and return them in a fixed structure. Here those entities are *chemicals* (drugs and compounds) and *diseases*. Given "Naloxone reverses the antihypertensive effect of clonidine." (the repo's serving example), the desired output is a JSON object that lists `Naloxone` and `clonidine` under `chemicals` and any disease terms under `diseases`.
+
+Production use adds two requirements beyond accuracy. The output must be *valid and predictable*, because downstream code parses it. The system should also be *cheap and controllable*. A model small enough for one modest GPU can be hosted privately, whereas a large hosted model adds per-token cost and raises data-sharing questions.
+
+The question is narrow and testable. *For one well-defined extraction task, how much does a small set of trainable LoRA parameters on top of a 1.5B model buy over showing the same model three examples in the prompt?* I answer it with confidence intervals and a paired significance test instead of a single point estimate.
+
+## Data
+
+The corpus is BC5CDR [@li2016bc5cdr], a set of PubMed articles annotated with chemical and disease mentions. It is a public *proxy* for clinical text. It contains no protected health information and is not clinical-note data, so the results should not be assumed to transfer to electronic health record notes without re-validation.
+
+# Approach
+
+![Architecture overview. One prompt template feeds both the few-shot baseline and LoRA training. Every system's output goes through the same parser and scorer, and the same parsing logic backs the serving endpoint.](figures/architecture.png){#fig-arch width=85%}
+
+## Fine-tuning setup
+
+| Setting | Value |
+|----------------------|------------------------------------------------------------------------------|
+| Base model | Qwen/Qwen2.5-1.5B-Instruct [@qwen2025] (Apache-2.0) |
+| Adapter | LoRA, r=16, alpha=32, dropout 0.05, all attention and MLP projections |
+| Precision | fp16 on a Tesla T4, fp32 adapter weights (4-bit QLoRA path exists but was not used) |
+| Data | 2,000 training and 200 test examples, seed 0 |
+| Optimization | 1 epoch, learning rate 2e-4, batch 2 with gradient accumulation 8 (effective 16), max length 1024 |
+| Outcome | 4.8 minutes of training, final train loss 0.090 |
+
+: Configuration of the headline run, from `metrics.json`. {#tbl-config}
+
+## Pipeline
+
+1. *Data* (`data.py`). BC5CDR is read from the `tner/bc5cdr` release, with fallbacks that avoid the Hub loading scripts recent `datasets` versions reject. BIO tags or character spans become the target JSON, which holds the deduplicated mention strings of each type in order of first appearance. Each example is one sentence-level unit.
+2. *Prompt* (`prompts.py`). One system instruction ("reply with ONLY a JSON object...") and one user template serve both systems, so they differ only in how the model learned the task.
+3. *Training* (`train.py`). LoRA [@hu2022lora] adapters sit on all attention and MLP projection layers. Prompt tokens are masked, so the loss covers only the JSON answer and the end-of-sequence token.
+4. *Inference* (`inference.py`). Both systems use the same batched greedy decoding, with per-example latency and token accounting.
+5. *Parsing* (`parsing.py`). Output passes through candidate extraction (code fences, brace matching), strict JSON parsing, a repair step for trailing commas and truncated output, and finally a pydantic `Extraction` schema. Valid, repaired and unparseable outputs are counted separately, and an unparseable output scores as an empty prediction.
+6. *Evaluation* (`metrics.py`, `evaluate.py`). This step computes strict and relaxed entity-level precision, recall and F1, document-level bootstrap intervals [@efron1993] and a paired bootstrap for the difference between systems. It writes `metrics.json`, a Markdown report and plots.
+7. *Serving* (`serve.py`). A FastAPI `/extract` endpoint wraps the model in parse, retry and repair logic and returns `valid_json`, `repaired` and `attempts` fields, so a caller can see how each answer was obtained.
+
+## Design decisions
+
+*JSON instead of offsets.* The model emits a small fixed schema rather than free text or character offsets. Targets are trivial to generate from the annotations, and validity is measurable because the output either parses into the schema or does not. The cost is that scoring is string-level, which is more lenient than offset-based NER and *not comparable to published BC5CDR NER numbers*.
+
+*Answer-only loss.* With the prompt masked, the gradient comes only from the JSON the model must produce. Long inputs are truncated from the left of the prompt, never from the answer.
+
+*The same prompt for both systems.* One template removes prompt wording as a confound. The base model gets three deterministic demonstrations (short training sentences that contain both entity types, picked at even intervals). The LoRA model runs zero-shot because it has learned the task in its adapter weights.
+
+*One shared, deterministic test subsample.* Both systems are scored on the same documents, so per-document counts line up. That alignment makes a *paired* bootstrap valid, and the paired test of the difference is much tighter than a comparison of two independent intervals.
+
+*Two match criteria.* Strict matching requires an exact, case-sensitive string match after whitespace normalization. Relaxed matching ignores case and punctuation and uses one-to-one matching that also credits token-subset overlap (for example "hepatic necrosis" against "necrosis"). Reporting both separates boundary and casing noise from genuine misses.
+
+*Validity as a first-class metric.* For a structured-output system, parse rate matters as much as F1. The serving path retries with sampling, falls back to repair heuristics and returns HTTP 502 only when nothing parseable was produced.
+
+*Tests.* All 48 tests pass on CPU in CI without downloading weights or data. Some run real LoRA training steps and generation on a tiny, randomly initialized Llama model. Others cover parsing and repair, the metrics, the full evaluation on synthetic documents, and the FastAPI endpoint and API client (with stubs).
+
+# Results
+
+| System | Strict F1 [95% CI] | Relaxed F1 [95% CI] | Strict P / R | Strict-JSON rate |
+|----------------------|-----------------------|-----------------------|---------------|------------------|
+| Few-shot base (k=3) | 0.460 [0.392, 0.521] | 0.554 [0.492, 0.617] | 0.665 / 0.352 | **1.000** |
+| LoRA (0-shot) | **0.823** [0.784, 0.861] | **0.861** [0.823, 0.896] | **0.859** / **0.790** | **1.000** |
+
+: Overall entity-level results on the shared test set. LoRA leads on every accuracy metric, and both systems always return valid JSON. Bold marks the better value in each column (ties both). {#tbl-results}
+
+All numbers come from the single run in `docs/results/metrics.json` (Colab T4, seed 0). Both systems saw the same 200 held-out sentences, and the CIs are 95% percentile-bootstrap intervals from 1,000 resamples. The paired bootstrap on overall F1 (LoRA minus few-shot) gives *+0.362* [+0.308, +0.423] strict and *+0.307* [+0.256, +0.359] relaxed. None of the 1,000 bootstrap resamples favored the few-shot system, so the two-sided bootstrap p-value is below the resolution of the test (reported as p < 0.001 in the repo).
+
+![F1 by entity type with 95% bootstrap intervals. LoRA leads for both entity types under both match criteria, and none of its intervals overlaps the baseline's.](figures/f1_by_type.png){#fig-f1 width=78%}
+
+![Precision against recall by entity type (small markers) and overall (large markers). The few-shot baseline sits far to the left because it misses most entities. LoRA moves right and up, gaining recall while also raising precision.](figures/precision_recall.png){#fig-pr width=76%}
+
+*Reading the results.* The baseline falls short on recall (0.352 strict overall, 0.258 for diseases) rather than precision. LoRA roughly doubles recall (0.790) and raises precision as well (0.859). Under strict matching, diseases are the harder type for both systems (disease F1 of 0.348 for few-shot and 0.795 for LoRA, against 0.551 and 0.846 for chemicals). Relaxed matching nearly closes LoRA's gap between the types (0.860 for chemicals, 0.863 for diseases), which suggests that some disease errors are boundary disagreements. Both systems produced strictly valid JSON for all 200 examples, so the gain lies in extraction quality and not in format.
+
+*Cost profile.* Prompts average 381 tokens for few-shot and 113 for LoRA. Mean latency was 0.237 s for few-shot and 0.406 s for LoRA, so LoRA was *slower* despite its shorter prompt (@fig-cost).
+
+![Prompt length and mean latency per example on the same T4 and batch size. LoRA needs far fewer prompt tokens but runs slower, likely because the adapter was evaluated unmerged.](figures/cost_profile.png){#fig-cost width=62%}
+
+## Is one epoch enough?
+
+The headline run trained for one epoch on 2,000 sentences, a budget I had not tested. A follow-up grid trained a fresh adapter for 1, 2 and 3 epochs on 2,000 sentences and on the full training split (5,228 sentences), and scored each on 300 validation sentences (@tbl-ablation). Validation F1 rose with both data and epochs, and the selection rule picked the full split with 3 epochs. Scored once on the test set, that adapter reached strict F1 *0.895* [0.861, 0.926] against 0.822 [0.783, 0.860] for the original recipe, a paired gain of +0.073 [+0.029, +0.119]. Training took 32 minutes instead of 4, on a free Kaggle T4. The re-run of the original recipe matched the headline run closely (0.822 against 0.823). The best setting sits at the edge of the grid, so a larger budget may help further.
+
+| Training sentences | 1 epoch | 2 epochs | 3 epochs |
+|---|---|---|---|
+| 2,000 | 0.819 | 0.847 | 0.869 |
+| 5,228 (all) | 0.862 | 0.884 | **0.893** |
+
+: Validation strict F1 (300 sentences) for each training budget. Higher is better. Each step up in data or epochs helped. {#tbl-ablation}
+
+# What it means in practice
+
+A 1.5B model with a LoRA adapter, trained in minutes on a free GPU, found about four of every five entities and always returned parseable JSON. For a team that needs extraction to stay private and cheap, that is a credible starting point before paying for a large hosted model. The comparison does not show that the adapter matches a large model, because that baseline was never run.
+
+The gain came mostly from recall. The prompted baseline was already fairly precise, and what it lacked was coverage that three in-prompt examples did not supply. Fine-tuning taught the model which spans count as entities in this corpus, which is plausibly knowledge that a few examples cannot convey.
+
+Validity, by contrast, was never the bottleneck here, since both systems produced valid JSON every time. The serving path still validates, repairs and retries, and its response tells the caller whether repair was needed, because a different model or a longer input could break the format.
+
+# Limitations and next steps
+
+- *Literature, not clinical notes.* BC5CDR is a proxy. It has no PHI and says nothing directly about EHR text. This is a research and portfolio project, not a medical device.
+- *Small, single run.* The headline run used 2,000 training and 200 test sentence-level examples, one epoch and one seed. The ablation shows that this budget was too small, but the main comparison was not re-run with the larger one. The intervals capture test-sample variability only, not training-seed variability, so the size of the gain should be treated as indicative.
+- *Correlated test sentences.* The bootstrap resamples sentences as if they were independent. Sentences from the same PubMed abstract share vocabulary and entities, so the intervals may be somewhat too narrow. Resampling whole abstracts would be the stricter test.
+- *One baseline configuration.* The prompted baseline used three fixed demonstrations and one prompt. More shots or a tuned prompt might narrow the gap, so the gain is relative to this baseline, not to prompting in general.
+- *String-level metric.* Scoring uses document-deduplicated mention strings with no offsets or mention counts, so the numbers are not comparable to published NER leaderboards. Relaxed matching also credits any token-subset overlap (a bare "cancer" can match "breast cancer"), so relaxed scores are generous by design.
+- *Latency caveat.* The LoRA adapter was evaluated *unmerged*, and adapter overhead is the likely reason it is slower. Merging weights (supported via `--merge` in serving) should remove it, but this was *not measured*. The latency figures are also amortized over a batch and depend on the hardware.
+- *No hosted-API comparison.* The optional large-model baseline is implemented but was not run, so no claim is made about how the adapter compares with a larger model, and no cost figures exist.
+- *No error analysis.* No per-example predictions file is committed, so I did not mine individual error cases for this brief.
+
+*Next steps.* Repeating the run over several seeds with more training data would tighten the intervals. I also want to measure merged-adapter latency, run the hosted-model baseline with real prices and add an offset-based evaluation. The validation that would matter for clinical use is a test on real de-identified clinical notes.
+
+# How to reproduce
+
+```
+# CPU tests, no downloads
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -e ".[dev]"
+pytest
+
+# Train + evaluate (needs a GPU; a free Colab T4 is enough)
+clinical-lora run --n-train 2000 --n-test 200
+#   or open notebooks/train_and_eval_colab.ipynb in Colab
+
+# Serve the adapter
+pip install -e ".[serve]"
+clinical-lora serve --adapter adapters/clinical-lora [--merge]
+curl -s localhost:8000/extract -H 'content-type: application/json' \
+  -d '{"text": "Naloxone reverses the antihypertensive effect of clonidine."}'
+```
+
+The brief's figures are regenerated from `docs/results/metrics.json` by `Rscript docs/brief/make_figures.R` (run from the repository root).
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
