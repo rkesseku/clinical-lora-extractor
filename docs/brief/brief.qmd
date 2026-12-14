@@ -72,7 +72,7 @@ format:
 #align(center)[
   #set par(justify: false, first-line-indent: 0pt)
   #v(0.1em)
-  #text(size: 16.5pt, weight: "bold")[A Small Model That Fills the Form]
+  #text(size: 16.5pt, weight: "bold")[Fine-Tuning a Small Model Beat Prompting It]
   #v(0.3em)
   #text(size: 11.5pt, style: "italic")[LoRA fine-tuning against few-shot prompting for extracting chemicals and diseases from biomedical text as JSON]
   #v(0.7em)
