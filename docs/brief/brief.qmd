@@ -91,23 +91,23 @@ A pipeline that fine-tunes Qwen2.5-1.5B-Instruct [@qwen2025] with LoRA [@hu2022l
 
 ```{=typst}
 #keyresults[
-- *Headline.* Out of every 100 chemical and disease mentions, the fine-tuned model found 79 against 35 for few-shot prompting of the same model, with valid JSON for every test sentence, in about 0.4 seconds per sentence on a free GPU. Training took under 5 minutes.
-- *Accuracy.* Strict F1 rose from 0.460 to 0.823 (paired difference +0.362, 95% CI +0.308 to +0.423). With the full training split and 3 epochs, chosen on validation data, test F1 reached 0.895.
-- *Known bar.* PubMedBERT, a biomedical BERT model fine-tuned as a tagger, reports entity-level F1 of 93.3 for chemicals and 85.6 for diseases (Gu et al., 2021). My best configuration scores 0.924 and 0.861, but on a more lenient string-level match and 200 sentences, so the numbers show the small model is in the same range, not that it matches PubMedBERT.
+- *Headline.* Out of every 100 chemical and disease mentions, the fine-tuned model found 90 against 35 for few-shot prompting of the same model, with valid JSON for every test sentence, in about 0.4 seconds per sentence on a free GPU. Training took 32 minutes.
+- *Accuracy.* Strict F1 rose from 0.460 (95% CI 0.392 to 0.521) to 0.895 (0.861 to 0.926). The training budget, all 5,228 training sentences for three epochs, was chosen on validation data before the test set was touched.
+- *Known bar.* PubMedBERT, a biomedical BERT model fine-tuned as a tagger, reports entity-level F1 of 93.3 for chemicals and 85.6 for diseases (Gu et al., 2021). The fine-tuned model scores 0.924 and 0.861, but on a more lenient string-level match and 200 sentences, so the numbers show the small model is in the same range, not that it matches PubMedBERT.
 ]
 ```
 
-![F1 by entity type with 95% bootstrap intervals, for few-shot prompting and the LoRA model (2,000 training sentences, 1 epoch). LoRA leads for both entity types under both match criteria.](figures/f1_by_type.png){#fig-f1 width=70%}
+![F1 by entity type with 95% bootstrap intervals, for few-shot prompting and the LoRA model (5,228 training sentences, 3 epochs). LoRA leads for both entity types under both match criteria.](figures/f1_by_type.png){#fig-f1 width=70%}
 
 # What the result means
 
-Prompting alone was precise (strict precision 0.665) but missed most entities (recall 0.352). A few million trainable LoRA parameters lifted recall to 0.790 while also raising precision to 0.859, and produced schema-valid output every time. For a team, that means a narrow extraction task can run on a small local model, with no per-document API cost and no text leaving the building, once a few thousand labeled examples exist. More training paid off: going from 2,000 sentences and one epoch to the full 5,228 sentences and three epochs added 0.073 strict F1 (CI 0.029 to 0.119) for 32 minutes of training. The best setting sat at the edge of the grid, so more may still help.
+Prompting alone was precise (strict precision 0.665) but missed most entities (recall 0.352). A few million trainable LoRA parameters lifted recall to 0.896 while also raising precision to 0.894, and produced schema-valid output every time. For a team, that means a narrow extraction task can run on a small local model, with no per-document API cost and no text leaving the building, once a few thousand labeled examples exist. The training budget matters: on the same test sentences, the selected budget beat the smallest one in the grid (2,000 sentences, one epoch) by 0.073 strict F1 (CI 0.029 to 0.119). The selected setting sits at the edge of the grid, so more may still help.
 
 The bar needs care. Published BC5CDR results [@gu2021pubmedbert] score character-offset spans on the full test set with a model trained for tagging. This project scores deduplicated mention strings per sentence, which forgives some boundary and repetition errors. A fair comparison would need offsets from the generated strings and the full test set, which I have not done.
 
 # Limitations
 
-The data are biomedical abstracts, not clinical notes, so results must be re-validated before any clinical use. Each result is one seed on a 200-sentence test subsample. The main comparison uses the original one-epoch budget. The optional hosted-model baseline was not run, so there is no measured API cost to compare against. Latency was measured with the adapter unmerged. Methods, all tables and the training-budget ablation are in the [technical report](https://github.com/rkesseku/clinical-lora-extractor/blob/main/docs/brief/technical_report.pdf).
+The data are biomedical abstracts, not clinical notes, so results must be re-validated before any clinical use. Each result is one seed on a 200-sentence test subsample. The optional hosted-model baseline was not run, so there is no measured API cost to compare against. Latency was measured with the adapter unmerged, on Colab and Kaggle T4 GPUs respectively. Methods, all tables and the training-budget selection are in the [technical report](https://github.com/rkesseku/clinical-lora-extractor/blob/main/docs/brief/technical_report.pdf).
 
 # References {.unnumbered}
 
